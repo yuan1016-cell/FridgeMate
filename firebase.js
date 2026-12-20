@@ -1,10 +1,10 @@
 ﻿// 將 Firebase 控制台的網頁應用程式設定貼到這裡
 const firebaseConfig = {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    appId: ""
+    apiKey: "AIzaSyD_osTGo2NH4LRhrH-qdqW3LxPMTmi4S78",
+    authDomain: "fridgemate-1ed9e.firebaseapp.com",
+    databaseURL: "https://fridgemate-1ed9e-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "fridgemate-1ed9e",
+    appId: "1:547736910306:web:5be231fec7191f934b21bb"
 };
 
 // 未設定時，只在本頁記憶體中試用。重新整理會清空。
@@ -29,7 +29,8 @@ function preview() {
         }
     };
     drawNotes();
-    el("status").textContent = "單頁試用中 · 重新整理會清空資料";
+    el("status").textContent = "單頁試用中 · 尚缺 " + (!firebaseConfig.apiKey ? "apiKey " : "appId") +
+        " · 重新整理會清空資料";
     el("add").disabled = false;
 }
 
@@ -64,14 +65,20 @@ async function connect() {
         }
     };
     // 兩份資料都讀取成功後才開放新增
+    let online = false;
     let loadedFoods = false;
     let loadedNotes = false;
     function ready() {
-        if (loadedFoods && loadedNotes) {
-            el("status").textContent = "";
-            el("add").disabled = false;
-        }
+        if (readyFailed) return;
+        let readyToUse = online && loadedFoods && loadedNotes;
+        el("add").disabled = !readyToUse;
+        el("status").textContent = readyToUse ? "已連線 · 即時同步中" : "等待 Firebase 連線與資料載入…";
     }
+    // 連線中斷時保留原畫面，重新連線後再更新狀態
+    onValue(ref(db,".info/connected"),function(snapshot) {
+        online = snapshot.val() === true;
+        ready();
+    });
     onValue(ref(db,"foods"),function(snapshot) {
         foods = snapshot.val() || {};
         drawFoods();
@@ -86,9 +93,14 @@ async function connect() {
     },failed);
 }
 function failed(error) {
+    readyFailed = true;
     console.error(error);
-    el("status").textContent = "同步失敗，請檢查網路、匿名登入與資料庫規則後重新整理。";
+    el("status").textContent = error.code === "PERMISSION_DENIED" ? "資料庫拒絕存取，請確認已發布 Realtime Database 規則後重新整理。" : "同步失敗，請檢查網路及匿名登入後重新整理。";
     el("add").disabled = true;
 }
-if (!firebaseConfig.apiKey) preview();
+let readyFailed = false;
+if (!firebaseConfig.apiKey || !firebaseConfig.appId) preview();
 else connect().catch(failed);
+
+
+
