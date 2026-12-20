@@ -1,4 +1,4 @@
-﻿// 將 Firebase 控制台的網頁應用程式設定貼到這裡
+﻿
 const firebaseConfig = {
     apiKey: "AIzaSyD_osTGo2NH4LRhrH-qdqW3LxPMTmi4S78",
     authDomain: "fridgemate-1ed9e.firebaseapp.com",
@@ -7,7 +7,7 @@ const firebaseConfig = {
     appId: "1:547736910306:web:5be231fec7191f934b21bb"
 };
 
-// 未設定時，只在本頁記憶體中試用。重新整理會清空。
+
 function preview() {
     uid = "preview";
     let lists = {foods:foods, messages:messages};
@@ -34,7 +34,7 @@ function preview() {
     el("add").disabled = false;
 }
 
-// 透過 CDN 載入 Firebase，不需要安裝套件
+
 async function connect() {
     const {initializeApp} = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
     const {getAuth, signInAnonymously} = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
@@ -45,7 +45,7 @@ async function connect() {
     uid = login.user.uid;
     const db = getDatabase(app);
 
-    // 每位室友都讀寫同一組路徑
+   
     database = {
         add(type,data) {
             if (type === "messages") data.time = serverTimestamp();
@@ -55,7 +55,7 @@ async function connect() {
             return remove(ref(db,type + "/" + key));
         },
         less(key) {
-            // 若同時有人扣除，Firebase 會用最新資料重試。回傳 null 會刪除整筆。
+            
             return runTransaction(ref(db,"foods/" + key), function(food) {
                 if (!food) return null;
                 if (food.count <= 1) return null;
@@ -64,7 +64,7 @@ async function connect() {
             });
         }
     };
-    // 兩份資料都讀取成功後才開放新增
+    
     let online = false;
     let loadedFoods = false;
     let loadedNotes = false;
@@ -74,7 +74,7 @@ async function connect() {
         el("add").disabled = !readyToUse;
         el("status").textContent = readyToUse ? "已連線 · 即時同步中" : "等待 Firebase 連線與資料載入…";
     }
-    // 連線中斷時保留原畫面，重新連線後再更新狀態
+    
     onValue(ref(db,".info/connected"),function(snapshot) {
         online = snapshot.val() === true;
         ready();
